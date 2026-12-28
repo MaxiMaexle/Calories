@@ -34,6 +34,8 @@ label{display:block;margin-top:8px;font-size:.9rem}
  <section>
   <textarea id="text" rows="2" placeholder="z. B. 2 Eier, eine Banane, 200 g Magerquark"></textarea>
   <div class="row"><select id="meal"></select><button class="p" id="parse">Berechnen</button></div>
+  <div class="row"><button id="scan">📷 Scannen</button><input id="code" inputmode="numeric" placeholder="Barcode-Nummer" style="flex:1;min-width:0"><button id="lookup">Suchen</button></div>
+  <div id="reader"></div><button id="stop" class="full" hidden>Scannen abbrechen</button>
   <div id="preview"></div>
   <div id="recent" class="row" style="flex-wrap:wrap;justify-content:flex-start"></div>
  </section>
@@ -67,6 +69,7 @@ label{display:block;margin-top:8px;font-size:.9rem}
 
 <nav><button data-v="day" class="on">Tagebuch</button><button data-v="stats">Verlauf</button><button data-v="setup">Ziele</button></nav>
 
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 // Name/Aliase | kcal | Eiweiß | Kohlenhydrate | Fett (je 100 g) | g pro Stück/Portion
 const BASE=`Ei,Eier|137|12|1|9|60
@@ -141,7 +144,39 @@ Apfelsaft,Saft,Orangensaft|45|0|11|0|250
 Bier|43|0|3|0|500
 Wein|80|0|3|0|200
 Kaffee|2|0|0|0|200
-Wasser,Tee|0|0|0|0|250`.split('\n').map(l=>{const[n,k,p,c,f,s]=l.split('|');return{a:n.split(','),k:+k,p:+p,c:+c,f:+f,s:+s}});
+Wasser,Tee|0|0|0|0|250
+Ananas|55|0|12|0|150
+Mango|62|1|13|0|200
+Kiwi|51|1|9|1|75
+Wassermelone,Melone|37|1|8|0|250
+Pfirsich,Nektarine|42|1|9|0|140
+Avocado|160|2|2|15|150
+Zucchini|19|2|2|0|250
+Champignons,Pilze|22|3|1|0|100
+Spinat|23|3|1|0|150
+Bohnen,Kidneybohnen|110|8|15|1|150
+Erbsen|80|6|11|0|150
+Mais|85|3|15|1|140
+Süßkartoffel|86|2|20|0|200
+Bratkartoffeln|150|3|18|7|250
+Kartoffelpüree,Püree|90|2|13|3|250
+Spätzle|165|6|29|3|200
+Knödel,Klöße|115|3|23|1|100
+Maultaschen|185|8|22|7|250
+Leberkäse,Leberkässemmel|280|12|2|25|120
+Wiener,Würstchen|280|12|1|25|70
+Putenbrust|105|23|1|1|150
+Bergkäse|410|29|0|32|30
+Sahne|290|2|3|30|30
+Pudding|110|3|17|3|125
+Müsliriegel|420|7|60|16|25
+Pfannkuchen|200|7|25|8|100
+Lasagne|150|8|13|7|350
+Ketchup|100|1|23|0|20
+Mayonnaise,Mayo|700|1|3|76|20
+Zucker|400|0|100|0|5
+Radler|40|0|5|0|500
+Spezi,Limo|40|0|10|0|330`.split('\n').map(l=>{const[n,k,p,c,f,s]=l.split('|');return{a:n.split(','),k:+k,p:+p,c:+c,f:+f,s:+s}});
 const MEALS=['Frühstück','Mittagessen','Abendessen','Snacks'],KEY='kalorien1';
 let db={days:{},own:[],weights:{},profile:null,goal:2200};
 try{db={...db,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
@@ -180,11 +215,47 @@ function showPreview(){
  :`<div class="item"><span>${esc(e.name)}<br><small>${R(e.k*e.g/100)} kcal</small></span><input type="number" data-g="${i}" value="${e.g}" style="width:80px" aria-label="Gramm">g<button data-drop="${i}">✕</button></div>`).join('')
  +(pending.some(e=>e.k!=null)?'<button class="p full" id="add">Eintragen</button>':'');
 }
+async function getJSON(url,tries){
+ for(let n=1;;n++){
+  try{const r=await fetch(url);if(r.ok||r.status===404)return await r.json();throw 0}
+  catch(e){if(n>=tries)throw e;await new Promise(f=>setTimeout(f,2000))}
+ }
+}
+async function barcode(code){
+ code=code.replace(/\D/g,'');if(code.length<8)return alert('Bitte die ganze Barcode-Nummer eingeben.');
+ let food=db.own.find(x=>x.code===code);
+ if(!food)try{
+  const d=await getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands,nutriments,serving_quantity`,2);
+  const p=d.product,m=p?.nutriments;
+  if(!p||m?.['energy-kcal_100g']==null)return alert('Zu diesem Code gibt es keine Nährwerte. Lege das Produkt unter „Ziele“ selbst an.');
+  const name=[p.product_name||'Produkt '+code,p.brands?.split(',')[0]].filter(Boolean).join(' – ');
+  food={code,a:[name,p.product_name||name],k:+m['energy-kcal_100g'],p:+m.proteins_100g||0,c:+m.carbohydrates_100g||0,f:+m.fat_100g||0,s:+p.serving_quantity||100};
+  db.own.unshift(food);save();
+ }catch(e){return alert('Open Food Facts ist gerade nicht erreichbar.')}
+ pending.push({name:food.a[0],g:food.s,k:food.k,p:food.p,c:food.c,f:food.f});$('code').value='';showPreview();
+}
+let scanner=null;
+async function stopScan(){
+ const s=scanner;scanner=null;$('stop').hidden=true;
+ if(s)try{await s.stop();s.clear()}catch(e){}
+}
+async function scan(){
+ if(scanner)return;
+ if(!window.Html5Qrcode)return alert('Scanner konnte nicht geladen werden. Prüfe die Internetverbindung.');
+ const F=Html5QrcodeSupportedFormats,s=scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]});
+ $('stop').hidden=false;
+ try{
+  await s.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:130}},async code=>{
+   if(scanner!==s)return;await stopScan();barcode(code);
+  },()=>{});
+  if(scanner!==s){await s.stop();s.clear()}
+ }catch(e){scanner=null;$('stop').hidden=true;alert('Kamera nicht verfügbar. Erlaube den Kamerazugriff oder tippe die Nummer ein.')}
+}
 async function online(i){
  const e=pending[i],q=e.name;
  try{
-  const r=await fetch('https://de.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=12&search_terms='+encodeURIComponent(q));
-  const hits=(await r.json()).products.filter(p=>p.product_name&&p.nutriments?.['energy-kcal_100g']!=null).slice(0,5);
+  const data=await getJSON('https://de.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=12&search_terms='+encodeURIComponent(q),3);
+  const hits=data.products.filter(p=>p.product_name&&p.nutriments?.['energy-kcal_100g']!=null).slice(0,5);
   if(!hits.length)return alert('Nichts gefunden. Lege es unter „Ziele“ als eigenes Lebensmittel an.');
   const txt=hits.map((p,n)=>`${n+1}: ${p.product_name} ${p.brands||''} (${R(p.nutriments['energy-kcal_100g'])} kcal/100 g)`).join('\n');
   const h=hits[+prompt(txt+'\n\nNummer wählen:','1')-1];if(!h)return;
@@ -192,7 +263,7 @@ async function online(i){
   const m=h.nutriments,food={a:[...new Set([q,h.product_name])],k:m['energy-kcal_100g'],p:m.proteins_100g||0,c:m.carbohydrates_100g||0,f:m.fat_100g||0,s:g};
   db.own.unshift(food);save();
   pending[i]={name:food.a[0],g,k:food.k,p:food.p,c:food.c,f:food.f};showPreview();
- }catch(x){alert('Online-Suche gerade nicht erreichbar.')}
+ }catch(x){alert('Namenssuche gerade nicht erreichbar. Scanne den Barcode oder lege das Produkt unter „Ziele“ als eigenes Lebensmittel an.')}
 }
 function add(entries,meal){
  (db.days[iso(day)]||=[]).push(...entries.map(e=>({name:e.name,g:e.g,k:e.k,p:e.p,c:e.c,f:e.f,meal})));save();render();
@@ -221,6 +292,9 @@ function render(){
 }
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.id==='scan')scan();
+ if(b.id==='stop'||d.v)stopScan();
+ if(b.id==='lookup')barcode($('code').value);
  if(d.v){['day','stats','setup'].forEach(v=>$(v).hidden=v!==d.v);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}
  if(b.id==='prev'||b.id==='next'){day=shift(day,b.id==='prev'?-1:1);render()}
  if(b.id==='parse'){pending=parse($('text').value);showPreview()}
