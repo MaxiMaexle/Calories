@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kalorien">
+<title>Kalorien</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef2ef;--card:#fff;--ink:#17261f;--mut:#5d6e65;--line:#d5ded8;--acc:#176b48;--bad:#b23a2b}
+@media(prefers-color-scheme:dark){:root{--bg:#101a15;--card:#19261f;--ink:#e7efea;--mut:#9aaca2;--line:#2c3d33;--acc:#5cc795;--bad:#ff8a75}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:520px;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px)}
+section,.box{background:var(--card);border-radius:14px;padding:14px;margin:10px 0}
+h2{font-size:1rem;margin:0;display:flex;justify-content:space-between}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px;max-width:100%}
+textarea,.full{width:100%}
+button.p{background:var(--acc);color:var(--card);border:0;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}
+.item{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0;margin-top:6px}
+.item>span{flex:1;min-width:0}small{color:var(--mut)}
+#left{font-size:3.6rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--acc)}.over{color:var(--bad)}.bar i.over{background:var(--bad)}
+.mac{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;font-size:.85rem}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
+nav button{flex:1;max-width:160px}nav .on{border-color:var(--acc);color:var(--acc);font-weight:700}
+#week{display:flex;gap:6px;height:120px;align-items:flex-end}#week div{flex:1;text-align:center;font-size:.7rem}#week i{display:block;background:var(--acc);border-radius:4px 4px 0 0}
+label{display:block;margin-top:8px;font-size:.9rem}
+[hidden]{display:none!important}
+</style></head><body>
+
+<main id="day">
+ <div class="row"><button id="prev" aria-label="Tag zurück">‹</button><strong id="date"></strong><button id="next" aria-label="Tag vor">›</button></div>
+ <section id="sum"></section>
+ <section>
+  <textarea id="text" rows="2" placeholder="z. B. 2 Eier, eine Banane, 200 g Magerquark"></textarea>
+  <div class="row"><select id="meal"></select><button class="p" id="parse">Berechnen</button></div>
+  <div id="preview"></div>
+  <div id="recent" class="row" style="flex-wrap:wrap;justify-content:flex-start"></div>
+ </section>
+ <div id="meals"></div>
+</main>
+
+<main id="stats" hidden>
+ <section><h2>Letzte 7 Tage</h2><div id="week"></div><small id="avg"></small></section>
+ <section><h2>Gewicht</h2><div class="row"><input id="kg" type="number" step="0.1" placeholder="kg heute"><button id="saveKg">Speichern</button></div><div id="weights"></div></section>
+</main>
+
+<main id="setup" hidden>
+ <section><h2>Dein Ziel</h2>
+  <label>Geschlecht<select id="sex" class="full"><option value="m">männlich</option><option value="f">weiblich</option></select></label>
+  <label>Alter<input id="age" type="number" class="full"></label>
+  <label>Größe (cm)<input id="height" type="number" class="full"></label>
+  <label>Gewicht (kg)<input id="weight" type="number" step="0.1" class="full"></label>
+  <label>Alltag und Sport<select id="act" class="full"><option value="1.3">wenig Bewegung</option><option value="1.45">1–2× Sport pro Woche</option><option value="1.6">3–5× Sport pro Woche</option><option value="1.75">fast täglich Sport</option></select></label>
+  <label>Ich möchte<select id="aim" class="full"><option value="-400">abnehmen</option><option value="0">Gewicht halten</option><option value="300">zunehmen / Muskeln aufbauen</option></select></label>
+  <label>Eigenes Kalorienziel (optional)<input id="own" type="number" class="full"></label>
+  <button class="p full" id="saveP" style="margin-top:12px">Ziel speichern</button><p id="goalInfo"></p>
+ </section>
+ <section><h2>Eigenes Lebensmittel</h2><small>Werte pro 100 g von der Verpackung</small>
+  <input id="fn" class="full" placeholder="Name">
+  <div class="mac"><input id="fk" type="number" placeholder="kcal"><input id="fp" type="number" placeholder="Eiweiß"><input id="fc" type="number" placeholder="Kohlenh."><input id="ff" type="number" placeholder="Fett"><input id="fs" type="number" placeholder="g/Stück"></div>
+  <button id="saveF" class="full" style="margin-top:8px">Lebensmittel speichern</button>
+ </section>
+ <section><h2>Sicherung</h2><small>Deine Daten liegen nur in diesem Browser.</small>
+  <div class="row"><button id="exp">Exportieren</button><label>Importieren <input id="imp" type="file" accept=".json"></label></div></section>
+</main>
+
+<nav><button data-v="day" class="on">Tagebuch</button><button data-v="stats">Verlauf</button><button data-v="setup">Ziele</button></nav>
+
+<script>
+// Name/Aliase | kcal | Eiweiß | Kohlenhydrate | Fett (je 100 g) | g pro Stück/Portion
+const BASE=`Ei,Eier|137|12|1|9|60
+Banane|93|1|20|0|120
+Apfel,Äpfel|54|0|12|0|180
+Birne|55|0|12|0|170
+Orange|47|1|9|0|180
+Erdbeeren,Erdbeere|33|1|6|0|150
+Blaubeeren,Heidelbeeren|46|1|7|1|125
+Weintrauben,Trauben|70|1|16|0|150
+Tomate|19|1|3|0|100
+Gurke|14|1|2|0|400
+Paprika|30|1|5|0|160
+Karotte,Möhre|35|1|7|0|80
+Brokkoli|34|3|3|0|200
+Zwiebel|32|1|6|0|80
+Salat|15|1|2|0|100
+Kartoffel|75|2|16|0|100
+Pommes|290|4|36|14|150
+Reis|130|3|28|0|180
+Nudeln,Pasta,Spaghetti|150|5|30|1|220
+Haferflocken|370|13|59|7|50
+Müsli|370|10|62|8|60
+Brot,Vollkornbrot,Toastbrot|230|8|43|2|50
+Toast|265|8|49|4|25
+Brötchen,Semmel|270|9|54|2|60
+Croissant|400|8|43|22|60
+Brezel|290|9|56|3|85
+Butter|740|1|1|82|10
+Margarine|710|0|0|79|10
+Olivenöl,Öl|884|0|0|100|12
+Marmelade|250|0|60|0|20
+Honig|305|0|76|0|20
+Nutella,Nussnougatcreme|540|6|57|31|20
+Erdnussbutter|620|25|12|50|20
+Milch|64|3|5|4|250
+Hafermilch|45|1|7|2|250
+Joghurt|62|4|5|3|150
+Skyr|63|11|4|0|150
+Magerquark,Quark|68|12|4|0|250
+Hüttenkäse|98|12|3|4|200
+Käse,Gouda,Emmentaler|360|25|0|28|25
+Mozzarella|250|18|1|19|125
+Frischkäse|250|6|3|23|30
+Schinken,Kochschinken|110|19|1|3|20
+Salami|380|20|1|33|10
+Hähnchen,Hähnchenbrust,Hühnchen|110|23|0|2|150
+Hackfleisch|240|18|0|18|150
+Rindersteak,Steak|150|23|0|6|200
+Schnitzel|260|18|13|15|180
+Bratwurst|300|13|1|27|100
+Lachs|200|20|0|13|125
+Thunfisch|110|25|0|1|150
+Tofu|120|13|2|7|200
+Linsen|115|9|17|0|150
+Kichererbsen|130|7|18|3|150
+Mandeln,Nüsse|610|21|6|53|30
+Schokolade|540|7|56|31|20
+Keks,Kekse|480|6|66|21|10
+Chips|535|6|50|34|50
+Gummibärchen|340|7|77|0|30
+Eis|200|4|24|10|75
+Kuchen|370|5|48|17|100
+Pizza|250|10|31|9|350
+Döner|215|11|22|9|350
+Burger|250|13|25|11|220
+Proteinshake,Shake|60|10|3|1|300
+Proteinpulver,Whey|380|76|7|6|30
+Proteinriegel,Riegel|370|33|33|12|60
+Cola|42|0|11|0|330
+Apfelsaft,Saft,Orangensaft|45|0|11|0|250
+Bier|43|0|3|0|500
+Wein|80|0|3|0|200
+Kaffee|2|0|0|0|200
+Wasser,Tee|0|0|0|0|250`.split('\n').map(l=>{const[n,k,p,c,f,s]=l.split('|');return{a:n.split(','),k:+k,p:+p,c:+c,f:+f,s:+s}});
+const MEALS=['Frühstück','Mittagessen','Abendessen','Snacks'],KEY='kalorien1';
+let db={days:{},own:[],weights:{},profile:null,goal:2200};
+try{db={...db,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const $=id=>document.getElementById(id),R=Math.round,esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Speichern nicht möglich')}};
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let day=new Date(),pending=[];
+const list=(d=day)=>db.days[iso(d)]||[];
+const total=(l,k='k')=>l.reduce((s,e)=>s+e[k]*e.g/100,0);
+const shift=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+
+const NUM={ein:1,eine:1,einen:1,einem:1,einer:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,halbe:.5,halber:.5,halbes:.5,halben:.5};
+const UNIT={g:1,gramm:1,ml:1,kg:1000,l:1000,liter:1000,el:12,tl:5,glas:250,gläser:250,tasse:200,tassen:200,handvoll:30,scheibe:0,scheiben:0,stück:0,portion:0,portionen:0,becher:0,teller:0,dose:0};
+function find(q){
+ q=q.toLowerCase().trim();
+ const all=[...db.own,...BASE];
+ for(const v of [q,q.replace(/(n|e|s)$/,'')]){
+  const hit=all.find(x=>x.a.some(a=>a.toLowerCase()===v));
+  if(hit)return hit;
+ }
+}
+function parse(t){
+ return t.replace(/(\d),(\d)/g,'$1.$2').split(/,|;|\n|\+| und /i).map(s=>s.trim()).filter(Boolean).map(raw=>{
+  let w=raw.replace(/(\d)([a-zäöü])/gi,'$1 $2').split(/\s+/),q=null,u=null,x=w[0].toLowerCase();
+  if(!isNaN(x)){q=+x;w.shift()}else if(x in NUM){q=NUM[x];w.shift()}else if(x==='1/2'){q=.5;w.shift()}
+  if(w.length>1&&w[0].toLowerCase() in UNIT)u=w.shift().toLowerCase();
+  const name=w.join(' '),food=find(name);
+  if(!food)return{raw,name};
+  let g=u&&UNIT[u]?(q??1)*UNIT[u]:!u&&q>20?q:(q??1)*food.s;
+  return{raw,name:food.a[0],g:R(g),k:food.k,p:food.p,c:food.c,f:food.f};
+ });
+}
+function showPreview(){
+ $('preview').innerHTML=pending.map((e,i)=>e.k==null
+ ?`<div class="item"><span>„${esc(e.raw)}“ <small>kenne ich nicht</small></span><button data-online="${i}">Online suchen</button><button data-drop="${i}">✕</button></div>`
+ :`<div class="item"><span>${esc(e.name)}<br><small>${R(e.k*e.g/100)} kcal</small></span><input type="number" data-g="${i}" value="${e.g}" style="width:80px" aria-label="Gramm">g<button data-drop="${i}">✕</button></div>`).join('')
+ +(pending.some(e=>e.k!=null)?'<button class="p full" id="add">Eintragen</button>':'');
+}
+async function online(i){
+ const e=pending[i],q=e.name;
+ try{
+  const r=await fetch('https://de.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=12&search_terms='+encodeURIComponent(q));
+  const hits=(await r.json()).products.filter(p=>p.product_name&&p.nutriments?.['energy-kcal_100g']!=null).slice(0,5);
+  if(!hits.length)return alert('Nichts gefunden. Lege es unter „Ziele“ als eigenes Lebensmittel an.');
+  const txt=hits.map((p,n)=>`${n+1}: ${p.product_name} ${p.brands||''} (${R(p.nutriments['energy-kcal_100g'])} kcal/100 g)`).join('\n');
+  const h=hits[+prompt(txt+'\n\nNummer wählen:','1')-1];if(!h)return;
+  const g=+prompt('Wie viel Gramm?','100');if(!(g>0))return;
+  const m=h.nutriments,food={a:[...new Set([q,h.product_name])],k:m['energy-kcal_100g'],p:m.proteins_100g||0,c:m.carbohydrates_100g||0,f:m.fat_100g||0,s:g};
+  db.own.unshift(food);save();
+  pending[i]={name:food.a[0],g,k:food.k,p:food.p,c:food.c,f:food.f};showPreview();
+ }catch(x){alert('Online-Suche gerade nicht erreichbar.')}
+}
+function add(entries,meal){
+ (db.days[iso(day)]||=[]).push(...entries.map(e=>({name:e.name,g:e.g,k:e.k,p:e.p,c:e.c,f:e.f,meal})));save();render();
+}
+function recents(){
+ const seen=new Map();
+ Object.keys(db.days).sort().reverse().forEach(d=>db.days[d].forEach(e=>seen.has(e.name)||seen.set(e.name,e)));
+ return[...seen.values()].slice(0,6);
+}
+function render(){
+ const l=list(),eat=total(l),left=R(db.goal-eat),w=db.profile?.weight||75;
+ $('date').textContent=iso(day)===iso(new Date())?'Heute':day.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'long'});
+ const pG=R(w*1.8),fG=R(db.goal*.3/9),cG=Math.max(0,R((db.goal-pG*4-fG*9)/4));
+ const bar=(v,g,over)=>`<div class="bar"><i class="${over&&v>g?'over':''}" style="width:${Math.min(100,v/g*100||0)}%"></i></div>`;
+ $('sum').innerHTML=`<div id="left" class="${left<0?'over':''}">${Math.abs(left)}</div><div>kcal ${left<0?'über dem Ziel':'noch übrig'}</div>${bar(eat,db.goal,1)}<small>${R(eat)} von ${db.goal} kcal gegessen</small><div class="mac">`+
+ [['Eiweiß','p',pG],['Kohlenhydrate','c',cG],['Fett','f',fG]].map(([n,k,g])=>`<div>${n}${bar(total(l,k),g)}<small>${R(total(l,k))} / ${g} g</small></div>`).join('')+'</div>'+(db.profile?'':'<p>Trage unter „Ziele“ deine Daten ein, dann passt das Ziel zu dir.</p>');
+ $('meals').innerHTML=MEALS.map(m=>{
+  const es=l.map((e,i)=>[e,i]).filter(([e])=>e.meal===m),prevE=list(shift(day,-1)).filter(e=>e.meal===m);
+  return`<div class="box"><h2>${m}<span>${R(total(es.map(x=>x[0])))} kcal</span></h2>`+es.map(([e,i])=>`<div class="item"><span>${esc(e.name)}<br><small>${e.g} g, ${R(e.k*e.g/100)} kcal</small></span><button data-del="${i}" aria-label="Löschen">✕</button></div>`).join('')+(!es.length&&prevE.length?`<div class="row"><button data-copy="${m}">Wie am Vortag</button></div>`:'')+'</div>';
+ }).join('');
+ $('recent').innerHTML=recents().map((e,i)=>`<button data-re="${i}">+ ${esc(e.name)} ${e.g} g</button>`).join('');
+ const days=[...Array(7)].map((_,i)=>shift(new Date(),i-6)),v=days.map(d=>total(list(d))),max=Math.max(db.goal,...v),used=v.filter(x=>x);
+ $('week').innerHTML=days.map((d,i)=>`<div>${R(v[i])||''}<i style="height:${v[i]/max*80}px"></i>${d.toLocaleDateString('de-DE',{weekday:'short'})}</div>`).join('');
+ $('avg').textContent=used.length?`Schnitt: ${R(used.reduce((a,b)=>a+b)/used.length)} kcal, Ziel: ${db.goal} kcal`:'Noch keine Einträge.';
+ $('weights').innerHTML=Object.entries(db.weights).sort().reverse().slice(0,10).map(([d,k])=>`<div class="item"><span>${d.split('-').reverse().join('.')}</span>${k} kg</div>`).join('');
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.v){['day','stats','setup'].forEach(v=>$(v).hidden=v!==d.v);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}
+ if(b.id==='prev'||b.id==='next'){day=shift(day,b.id==='prev'?-1:1);render()}
+ if(b.id==='parse'){pending=parse($('text').value);showPreview()}
+ if(d.drop){pending.splice(+d.drop,1);showPreview()}
+ if(d.online)online(+d.online);
+ if(b.id==='add'){add(pending.filter(e=>e.k!=null),$('meal').value);pending=pending.filter(e=>e.k==null);$('text').value=pending.map(e=>e.raw).join(', ');showPreview()}
+ if(d.del){list().splice(+d.del,1);save();render()}
+ if(d.copy)add(list(shift(day,-1)).filter(e=>e.meal===d.copy),d.copy);
+ if(d.re)add([recents()[+d.re]],$('meal').value);
+ if(b.id==='saveKg'){const k=+$('kg').value;if(k>0){db.weights[iso(new Date())]=k;if(db.profile)db.profile.weight=k;save();render()}}
+ if(b.id==='saveP'){
+  const p={};['sex','age','height','weight','act','aim','own'].forEach(i=>p[i]=$(i).value);
+  if(!(p.age>0&&p.height>0&&p.weight>0))return alert('Bitte Alter, Größe und Gewicht eintragen.');
+  const bmr=10*p.weight+6.25*p.height-5*p.age+(p.sex==='m'?5:-161);
+  db.profile=p;db.goal=R(+p.own||Math.max(bmr*p.act+ +p.aim,bmr));save();render();
+  $('goalInfo').textContent=`Ziel: ${db.goal} kcal. Verbrauch geschätzt: ${R(bmr*p.act)} kcal.`;
+ }
+ if(b.id==='saveF'){
+  const n=$('fn').value.trim(),k=$('fk').value;if(!n||k==='')return alert('Name und kcal fehlen.');
+  db.own.unshift({a:[n],k:+k,p:+$('fp').value,c:+$('fc').value,f:+$('ff').value,s:+$('fs').value||100});save();
+  ['fn','fk','fp','fc','ff','fs'].forEach(i=>$(i).value='');alert('Gespeichert.');
+ }
+ if(b.id==='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='kalorien-sicherung.json';a.click()}
+});
+document.addEventListener('change',async ev=>{
+ const t=ev.target;
+ if(t.dataset.g){pending[+t.dataset.g].g=Math.max(0,+t.value);showPreview()}
+ if(t.id==='imp'&&t.files[0])try{const x=JSON.parse(await t.files[0].text());if(!x.days)throw 0;if(confirm('Aktuelle Daten ersetzen?')){db=x;save();location.reload()}}catch(e){alert('Das ist keine gültige Sicherung.')}
+});
+const h=new Date().getHours();
+$('meal').innerHTML=MEALS.map(m=>`<option>${m}</option>`).join('');
+$('meal').selectedIndex=h<11?0:h<15?1:h>=17&&h<22?2:3;
+if(db.profile)Object.entries(db.profile).forEach(([k,v])=>$(k).value=v);
+render();
+</script></body></html>
