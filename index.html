@@ -4,27 +4,35 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kalorien">
 <title>Kalorien</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#eef2ef;--card:#fff;--ink:#17261f;--mut:#5d6e65;--line:#d5ded8;--acc:#176b48;--bad:#b23a2b}
-@media(prefers-color-scheme:dark){:root{--bg:#101a15;--card:#19261f;--ink:#e7efea;--mut:#9aaca2;--line:#2c3d33;--acc:#5cc795;--bad:#ff8a75}}
+:root{color-scheme:light dark;--bg:#f5f6f3;--card:#fff;--ink:#1d2521;--mut:#6b766f;--line:#e2e6e1;--soft:#edf1ed;--acc:#2f604b;--bad:#ad3d30}
+@media(prefers-color-scheme:dark){:root{--bg:#121715;--card:#1b221f;--ink:#e9eeea;--mut:#98a59d;--line:#2b3531;--soft:#242d29;--acc:#86c8a9;--bad:#ff907c}}
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:520px;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px)}
-section,.box{background:var(--card);border-radius:14px;padding:14px;margin:10px 0}
-h2{font-size:1rem;margin:0;display:flex;justify-content:space-between}
-input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px;max-width:100%}
-textarea,.full{width:100%}
-button.p{background:var(--acc);color:var(--card);border:0;font-weight:600}
-.row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}
-.item{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0;margin-top:6px}
-.item>span{flex:1;min-width:0}small{color:var(--mut)}
-#left{font-size:3.6rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0}
-.bar i{display:block;height:100%;background:var(--acc)}.over{color:var(--bad)}.bar i.over{background:var(--bad)}
-.mac{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;font-size:.85rem}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
-nav button{flex:1;max-width:160px}nav .on{border-color:var(--acc);color:var(--acc);font-weight:700}
-#week{display:flex;gap:6px;height:120px;align-items:flex-end}#week div{flex:1;text-align:center;font-size:.7rem}#week i{display:block;background:var(--acc);border-radius:4px 4px 0 0}
-label{display:block;margin-top:8px;font-size:.9rem}
+body{margin:0 auto;max-width:520px;background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,-apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 100px)}
+section,.box{background:var(--card);border-radius:22px;padding:18px;margin:12px 0}
+h2{font-size:1.05rem;font-weight:500;margin:0;display:flex;justify-content:space-between;align-items:center}
+h2 span{color:var(--mut);font-weight:300}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--soft);border:1px solid transparent;border-radius:14px;padding:11px 13px;max-width:100%}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+textarea,.full{width:100%}textarea{font-size:1.2rem;min-height:130px;resize:vertical;padding:16px}
+button.p{background:var(--acc);color:var(--card);font-weight:500}button.p.full{margin-top:10px;padding:14px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
+.item{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0;margin-top:6px}
+.item>span{flex:1;min-width:0}.item i,.item>button:last-child{font-style:normal}.item i{font-size:1.4rem}small{color:var(--mut)}
+.ring{position:relative;width:210px;margin:auto;text-align:center}.ring svg{display:block;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center}
+#left{font-size:3.4rem;font-weight:300;line-height:1.05;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--c,var(--acc))}.over{color:var(--bad)}.bar i.over{background:var(--bad)}
+.mac{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px;font-size:.85rem}
+#mealbar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}#mealbar button{font-size:1.4rem;padding:8px}#mealbar .on{border-color:var(--acc);background:var(--card)}
+nav{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);left:50%;transform:translateX(-50%);display:flex;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:8px}
+nav button{width:64px;height:48px;display:grid;place-items:center;padding:0;background:none;border-radius:22px;color:var(--mut)}
+nav .on{background:var(--acc);color:var(--card)}
+svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#week{display:flex;gap:8px;height:130px;align-items:flex-end;margin-top:8px}#week div{flex:1;text-align:center;font-size:.72rem}#week i{display:block;background:var(--acc);border-radius:8px}
+label{display:block;margin-top:10px;font-size:.9rem;color:var(--mut)}label input,label select{color:var(--ink);margin-top:4px}
 [hidden]{display:none!important}
 </style></head><body>
 
@@ -32,9 +40,9 @@ label{display:block;margin-top:8px;font-size:.9rem}
  <div class="row"><button id="prev" aria-label="Tag zurück">‹</button><strong id="date"></strong><button id="next" aria-label="Tag vor">›</button></div>
  <section id="sum"></section>
  <section>
-  <textarea id="text" rows="2" placeholder="z. B. 2 Eier, eine Banane, 200 g Magerquark"></textarea>
-  <div class="row"><select id="meal"></select><button class="p" id="parse">Berechnen</button></div>
-  <div class="row"><button id="scan">📷 Scannen</button><input id="code" inputmode="numeric" placeholder="Barcode-Nummer" style="flex:1;min-width:0"><button id="lookup">Suchen</button></div>
+  <div id="mealbar"></div><textarea id="text" aria-label="Was hast du gegessen?" placeholder="Was hast du gegessen?&#10;2 Eier, eine Banane, 200 g Magerquark"></textarea>
+  <select id="meal" hidden></select><button class="p full" id="parse">✨ Berechnen</button>
+  <div class="row"><button id="scan" aria-label="Barcode scannen">📷</button><input id="code" inputmode="numeric" placeholder="Barcode-Nummer" style="flex:1;min-width:0"><button id="lookup" aria-label="Barcode suchen">🔍</button></div>
   <label>📸 Foto vom Code <input id="pic" type="file" accept="image/*" capture="environment"></label><div id="reader"></div><button id="stop" class="full" hidden>Scannen abbrechen</button>
   <div id="preview"></div>
   <div id="recent" class="row" style="flex-wrap:wrap;justify-content:flex-start"></div>
@@ -43,12 +51,12 @@ label{display:block;margin-top:8px;font-size:.9rem}
 </main>
 
 <main id="stats" hidden>
- <section><h2>Letzte 7 Tage</h2><div id="week"></div><small id="avg"></small></section>
- <section><h2>Gewicht</h2><div class="row"><input id="kg" type="number" step="0.1" placeholder="kg heute"><button id="saveKg">Speichern</button></div><div id="weights"></div></section>
+ <section><h2>Letzte 7 Tage<span>📊</span></h2><div id="week"></div><small id="avg"></small></section>
+ <section><h2>Gewicht<span>⚖️</span></h2><div class="row"><input id="kg" type="number" step="0.1" placeholder="kg heute"><button id="saveKg">Speichern</button></div><div id="weights"></div></section>
 </main>
 
 <main id="setup" hidden>
- <section><h2>Dein Ziel</h2>
+ <section><h2>Dein Ziel<span>🎯</span></h2>
   <label>Geschlecht<select id="sex" class="full"><option value="m">männlich</option><option value="f">weiblich</option></select></label>
   <label>Alter<input id="age" type="number" class="full"></label>
   <label>Größe (cm)<input id="height" type="number" class="full"></label>
@@ -58,16 +66,16 @@ label{display:block;margin-top:8px;font-size:.9rem}
   <label>Eigenes Kalorienziel (optional)<input id="own" type="number" class="full"></label>
   <button class="p full" id="saveP" style="margin-top:12px">Ziel speichern</button><p id="goalInfo"></p>
  </section>
- <section><h2>Eigenes Lebensmittel</h2><small>Werte pro 100 g von der Verpackung</small>
+ <section><h2>Eigenes Lebensmittel<span>🥣</span></h2><small>Werte pro 100 g von der Verpackung</small>
   <input id="fn" class="full" placeholder="Name">
   <div class="mac"><input id="fk" type="number" placeholder="kcal"><input id="fp" type="number" placeholder="Eiweiß"><input id="fc" type="number" placeholder="Kohlenh."><input id="ff" type="number" placeholder="Fett"><input id="fs" type="number" placeholder="g/Stück"></div>
   <button id="saveF" class="full" style="margin-top:8px">Lebensmittel speichern</button>
  </section>
- <section><h2>Sicherung</h2><small>Deine Daten liegen nur in diesem Browser.</small>
+ <section><h2>Sicherung<span>💾</span></h2><small>Deine Daten liegen nur in diesem Browser.</small>
   <div class="row"><button id="exp">Exportieren</button><label>Importieren <input id="imp" type="file" accept=".json"></label></div></section>
 </main>
 
-<nav><button data-v="day" class="on">Tagebuch</button><button data-v="stats">Verlauf</button><button data-v="setup">Ziele</button></nav>
+<nav><button data-v="day" class="on" aria-label="Tagebuch"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h12v17H7a2 2 0 0 0-2 2zM5 21h14M9 7h6M9 11h4"/></svg></button><button data-v="stats" aria-label="Verlauf"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg></button><button data-v="setup" aria-label="Ziele"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></button></nav>
 
 <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.3/dist/iife/ponyfill.js"></script>
 <script>
@@ -212,7 +220,7 @@ function parse(t){
 function showPreview(){
  $('preview').innerHTML=pending.map((e,i)=>e.k==null
  ?`<div class="item"><span>„${esc(e.raw)}“ <small>kenne ich nicht</small></span><button data-online="${i}">Online suchen</button><button data-drop="${i}">✕</button></div>`
- :`<div class="item"><span>${esc(e.name)}<br><small>${R(e.k*e.g/100)} kcal</small></span><input type="number" data-g="${i}" value="${e.g}" style="width:80px" aria-label="Gramm">g<button data-drop="${i}">✕</button></div>`).join('')
+ :`<div class="item"><i>${icon(e.name)}</i><span>${esc(e.name)}<br><small>${R(e.k*e.g/100)} kcal</small></span><input type="number" data-g="${i}" value="${e.g}" style="width:80px" aria-label="Gramm">g<button data-drop="${i}">✕</button></div>`).join('')
  +(pending.some(e=>e.k!=null)?'<button class="p full" id="add">Eintragen</button>':'');
 }
 async function getJSON(url,tries){
@@ -290,18 +298,22 @@ function recents(){
  Object.keys(db.days).sort().reverse().forEach(d=>db.days[d].forEach(e=>seen.has(e.name)||seen.set(e.name,e)));
  return[...seen.values()].slice(0,6);
 }
+const ICONS={Ei:'🥚',Banane:'🍌',Apfel:'🍎',Birne:'🍐',Orange:'🍊',Erdbeeren:'🍓',Blaubeeren:'🫐',Weintrauben:'🍇',Tomate:'🍅',Gurke:'🥒',Paprika:'🫑',Karotte:'🥕',Brokkoli:'🥦',Salat:'🥗',Kartoffel:'🥔',Pommes:'🍟',Reis:'🍚',Nudeln:'🍝',Brot:'🍞',Toast:'🍞',Brötchen:'🥯',Croissant:'🥐',Brezel:'🥨',Butter:'🧈',Milch:'🥛',Joghurt:'🥛',Käse:'🧀',Hähnchen:'🍗',Rindersteak:'🥩',Lachs:'🐟',Thunfisch:'🐟',Mandeln:'🥜',Schokolade:'🍫',Kekse:'🍪',Eis:'🍨',Kuchen:'🍰',Pizza:'🍕',Döner:'🥙',Burger:'🍔',Cola:'🥤',Bier:'🍺',Wein:'🍷',Kaffee:'☕',Wasser:'💧',Avocado:'🥑',Mango:'🥭',Kiwi:'🥝',Wassermelone:'🍉',Pfirsich:'🍑',Ananas:'🍍'};
+const icon=n=>ICONS[n]||'🍽️',MI=['☕','🍲','🌙','🍎'];
+function mealbar(){$('mealbar').innerHTML=MEALS.map((m,i)=>`<button data-meal="${i}" class="${$('meal').selectedIndex===i?'on':''}" aria-label="${m}" title="${m}">${MI[i]}</button>`).join('')+`<small style="grid-column:1/-1;text-align:center">${MEALS[$('meal').selectedIndex]}</small>`}
 function render(){
+ mealbar();
  const l=list(),eat=total(l),left=R(db.goal-eat),w=db.profile?.weight||75;
  $('date').textContent=iso(day)===iso(new Date())?'Heute':day.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'long'});
  const pG=R(w*1.8),fG=R(db.goal*.3/9),cG=Math.max(0,R((db.goal-pG*4-fG*9)/4));
  const bar=(v,g,over)=>`<div class="bar"><i class="${over&&v>g?'over':''}" style="width:${Math.min(100,v/g*100||0)}%"></i></div>`;
- $('sum').innerHTML=`<div id="left" class="${left<0?'over':''}">${Math.abs(left)}</div><div>kcal ${left<0?'über dem Ziel':'noch übrig'}</div>${bar(eat,db.goal,1)}<small>${R(eat)} von ${db.goal} kcal gegessen</small><div class="mac">`+
- [['Eiweiß','p',pG],['Kohlenhydrate','c',cG],['Fett','f',fG]].map(([n,k,g])=>`<div>${n}${bar(total(l,k),g)}<small>${R(total(l,k))} / ${g} g</small></div>`).join('')+'</div>'+(db.profile?'':'<p>Trage unter „Ziele“ deine Daten ein, dann passt das Ziel zu dir.</p>');
+ $('sum').innerHTML=`<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--soft)" stroke-width="7"/><circle cx="60" cy="60" r="54" fill="none" stroke="var(${left<0?'--bad':'--acc'})" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,eat/db.goal*100)} 100" opacity="${eat?1:0}"/></svg><div><span id="left" class="${left<0?'over':''}">${Math.abs(left)}</span><small>kcal ${left<0?'darüber':'übrig'}</small><small>${R(eat)} / ${db.goal}</small></div></div><div class="mac">`+
+ [['🥩 Eiweiß','p',pG,'#b0547a'],['🌾 Kohlenh.','c',cG,'#c48a24'],['🥑 Fett','f',fG,'#5580ad']].map(([n,k,g,col])=>`<div style="--c:${col}">${n}${bar(total(l,k),g)}<small>${R(total(l,k))} / ${g} g</small></div>`).join('')+'</div>'+(db.profile?'':'<p>Trage unter „Ziele“ deine Daten ein, dann passt das Ziel zu dir.</p>');
  $('meals').innerHTML=MEALS.map(m=>{
   const es=l.map((e,i)=>[e,i]).filter(([e])=>e.meal===m),prevE=list(shift(day,-1)).filter(e=>e.meal===m);
-  return`<div class="box"><h2>${m}<span>${R(total(es.map(x=>x[0])))} kcal</span></h2>`+es.map(([e,i])=>`<div class="item"><span>${esc(e.name)}<br><small>${e.g} g, ${R(e.k*e.g/100)} kcal</small></span><button data-del="${i}" aria-label="Löschen">✕</button></div>`).join('')+(!es.length&&prevE.length?`<div class="row"><button data-copy="${m}">Wie am Vortag</button></div>`:'')+'</div>';
+  return`<div class="box"><h2>${MI[MEALS.indexOf(m)]} ${m}<span>${R(total(es.map(x=>x[0])))} kcal</span></h2>`+es.map(([e,i])=>`<div class="item"><i>${icon(e.name)}</i><span>${esc(e.name)}<br><small>${e.g} g, ${R(e.k*e.g/100)} kcal</small></span><button data-del="${i}" aria-label="Löschen">✕</button></div>`).join('')+(!es.length&&prevE.length?`<div class="row"><button data-copy="${m}">Wie am Vortag</button></div>`:'')+'</div>';
  }).join('');
- $('recent').innerHTML=recents().map((e,i)=>`<button data-re="${i}">+ ${esc(e.name)} ${e.g} g</button>`).join('');
+ $('recent').innerHTML=recents().map((e,i)=>`<button data-re="${i}">${icon(e.name)} ${esc(e.name)} ${e.g} g</button>`).join('');
  const days=[...Array(7)].map((_,i)=>shift(new Date(),i-6)),v=days.map(d=>total(list(d))),max=Math.max(db.goal,...v),used=v.filter(x=>x);
  $('week').innerHTML=days.map((d,i)=>`<div>${R(v[i])||''}<i style="height:${v[i]/max*80}px"></i>${d.toLocaleDateString('de-DE',{weekday:'short'})}</div>`).join('');
  $('avg').textContent=used.length?`Schnitt: ${R(used.reduce((a,b)=>a+b)/used.length)} kcal, Ziel: ${db.goal} kcal`:'Noch keine Einträge.';
@@ -315,6 +327,7 @@ document.addEventListener('click',ev=>{
  if(d.v){['day','stats','setup'].forEach(v=>$(v).hidden=v!==d.v);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}
  if(b.id==='prev'||b.id==='next'){day=shift(day,b.id==='prev'?-1:1);render()}
  if(b.id==='parse'){pending=parse($('text').value);showPreview()}
+ if(d.meal){$('meal').selectedIndex=+d.meal;mealbar()}
  if(d.drop){pending.splice(+d.drop,1);showPreview()}
  if(d.online)online(+d.online);
  if(b.id==='add'){add(pending.filter(e=>e.k!=null),$('meal').value);pending=pending.filter(e=>e.k==null);$('text').value=pending.map(e=>e.raw).join(', ');showPreview()}
