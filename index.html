@@ -35,7 +35,7 @@ label{display:block;margin-top:8px;font-size:.9rem}
   <textarea id="text" rows="2" placeholder="z. B. 2 Eier, eine Banane, 200 g Magerquark"></textarea>
   <div class="row"><select id="meal"></select><button class="p" id="parse">Berechnen</button></div>
   <div class="row"><button id="scan">📷 Scannen</button><input id="code" inputmode="numeric" placeholder="Barcode-Nummer" style="flex:1;min-width:0"><button id="lookup">Suchen</button></div>
-  <div id="reader"></div><button id="stop" class="full" hidden>Scannen abbrechen</button>
+  <label>📸 Foto vom Code <input id="pic" type="file" accept="image/*" capture="environment"></label><div id="reader"></div><button id="stop" class="full" hidden>Scannen abbrechen</button>
   <div id="preview"></div>
   <div id="recent" class="row" style="flex-wrap:wrap;justify-content:flex-start"></div>
  </section>
@@ -69,7 +69,7 @@ label{display:block;margin-top:8px;font-size:.9rem}
 
 <nav><button data-v="day" class="on">Tagebuch</button><button data-v="stats">Verlauf</button><button data-v="setup">Ziele</button></nav>
 
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.3/dist/iife/ponyfill.js"></script>
 <script>
 // Name/Aliase | kcal | Eiweiß | Kohlenhydrate | Fett (je 100 g) | g pro Stück/Portion
 const BASE=`Ei,Eier|137|12|1|9|60
@@ -235,21 +235,38 @@ async function barcode(code){
  pending.push({name:food.a[0],g:food.s,k:food.k,p:food.p,c:food.c,f:food.f});$('code').value='';showPreview();
 }
 let scanner=null;
-async function stopScan(){
- const s=scanner;scanner=null;$('stop').hidden=true;
- if(s)try{await s.stop();s.clear()}catch(e){}
+const detector=()=>new BarcodeDetectionAPI.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});
+function stopScan(){
+ scanner?.getTracks().forEach(t=>t.stop());scanner=null;
+ $('reader').innerHTML='';$('stop').hidden=true;
 }
 async function scan(){
  if(scanner)return;
- if(!window.Html5Qrcode)return alert('Scanner konnte nicht geladen werden. Prüfe die Internetverbindung.');
- const F=Html5QrcodeSupportedFormats,s=scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]});
- $('stop').hidden=false;
+ if(!window.BarcodeDetectionAPI)return alert('Scanner konnte nicht geladen werden. Prüfe die Internetverbindung.');
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}})}
+ catch(e){return alert('Kamera nicht verfügbar. Nutze „Foto vom Code“ oder tippe die Nummer ein.')}
+ if(scanner||$('day').hidden)return stream.getTracks().forEach(t=>t.stop());
+ scanner=stream;$('stop').hidden=false;
+ const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=stream;v.style.cssText='width:100%;border-radius:10px;margin-top:8px';
+ $('reader').append(v);
  try{
-  await s.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:130}},async code=>{
-   if(scanner!==s)return;await stopScan();barcode(code);
-  },()=>{});
-  if(scanner!==s){await s.stop();s.clear()}
- }catch(e){scanner=null;$('stop').hidden=true;alert('Kamera nicht verfügbar. Erlaube den Kamerazugriff oder tippe die Nummer ein.')}
+  await v.play();
+  const t=stream.getVideoTracks()[0],cap=t.getCapabilities?.()||{},adv={};
+  if(cap.focusMode?.includes('continuous'))adv.focusMode='continuous';
+  if(cap.zoom)adv.zoom=Math.min(2,cap.zoom.max);
+  await t.applyConstraints({advanced:[adv]}).catch(()=>{});
+  const d=detector();
+  while(scanner===stream){
+   const [hit]=await d.detect(v);
+   if(hit&&scanner===stream){stopScan();navigator.vibrate?.(80);return barcode(hit.rawValue)}
+   await new Promise(f=>setTimeout(f,120));
+  }
+ }catch(e){if(scanner===stream){stopScan();alert('Scannen hat nicht geklappt. Nutze „Foto vom Code“.')}}
+}
+async function photo(file){
+ try{const [hit]=await detector().detect(file);if(hit)return barcode(hit.rawValue)}catch(e){}
+ alert('Kein Barcode erkannt. Fotografiere ihn näher, scharf und ohne Spiegelung.');
 }
 async function online(i){
  const e=pending[i],q=e.name;
@@ -321,6 +338,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',async ev=>{
  const t=ev.target;
+ if(t.id==='pic'&&t.files[0]){stopScan();await photo(t.files[0]);t.value=''}
  if(t.dataset.g){pending[+t.dataset.g].g=Math.max(0,+t.value);showPreview()}
  if(t.id==='imp'&&t.files[0])try{const x=JSON.parse(await t.files[0].text());if(!x.days)throw 0;if(confirm('Aktuelle Daten ersetzen?')){db=x;save();location.reload()}}catch(e){alert('Das ist keine gültige Sicherung.')}
 });
