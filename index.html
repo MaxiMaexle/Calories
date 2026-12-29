@@ -6,8 +6,7 @@
 <title>Kalorien</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#f5f6f3;--card:#fff;--ink:#1d2521;--mut:#6b766f;--line:#e2e6e1;--soft:#edf1ed;--acc:#2f604b;--bad:#ad3d30}
-@media(prefers-color-scheme:dark){:root{--bg:#121715;--card:#1b221f;--ink:#e9eeea;--mut:#98a59d;--line:#2b3531;--soft:#242d29;--acc:#86c8a9;--bad:#ff907c}}
+:root{color-scheme:dark;--bg:#111112;--card:#1c1c1e;--ink:#ededee;--mut:#98989d;--line:#333336;--soft:#29292c;--acc:#d6d6da;--bad:#ff7b6b}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:520px;background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,-apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 100px)}
 section,.box{background:var(--card);border-radius:22px;padding:18px;margin:12px 0}
@@ -50,10 +49,17 @@ summary::-webkit-details-marker{display:none}summary::after{content:"＋";color:
 #recent{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}#recent button{flex:none;font-size:.9rem}
 .box{padding-top:10px;padding-bottom:10px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.two label input,.two label select{width:100%}.two .wide{grid-column:1/-1}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.on.sel,.seg .on{background:var(--acc);color:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;margin-top:8px}.grid button{min-width:0;padding:0;background:none;line-height:1.1}
+.grid button.has{background:var(--soft)}.grid button.now{border-color:var(--acc)}.grid button.on{background:var(--acc);color:var(--card)}
+.grid button i{display:block;width:5px;height:5px;border-radius:3px;margin:3px auto 0}
+#week{gap:var(--g,8px)}#week div{min-width:0;white-space:nowrap}
+#chart svg{width:100%;display:block;margin-top:10px}#chart text{fill:var(--mut);font-size:11px}
 </style></head><body>
 
 <main id="day">
- <div class="row"><button id="prev" aria-label="Tag zurück">‹</button><strong id="date"></strong><button id="next" aria-label="Tag vor">›</button></div>
+ <div class="row"><button id="prev" aria-label="Tag zurück">‹</button><button id="date" aria-expanded="false"></button><button id="next" aria-label="Tag vor">›</button></div>
+ <section id="cal" hidden></section>
  <section id="sum"></section>
  <section>
   <div id="mealbar"></div><textarea id="text" aria-label="Was hast du gegessen?" placeholder="Was hast du gegessen?&#10;2 Eier, eine Banane, 200 g Magerquark"></textarea>
@@ -68,9 +74,21 @@ summary::-webkit-details-marker{display:none}summary::after{content:"＋";color:
  <div id="meals"></div>
 </main>
 
+<main id="sport" hidden>
+ <div class="row"><button data-shift="-1" aria-label="Tag zurück">‹</button><strong id="sdate"></strong><button data-shift="1" aria-label="Tag vor">›</button></div>
+ <section><h2>Aktivität<span>🏋️</span></h2>
+  <select id="stype" class="full" style="margin-top:10px" aria-label="Sportart"></select>
+  <div class="two"><label>Dauer (Minuten)<input id="smin" type="number" inputmode="numeric"></label><label>kcal (optional, z. B. Uhr)<input id="skcal" type="number" inputmode="numeric"></label></div>
+  <button class="p full" id="saveS">Eintragen</button></section>
+ <section id="slist"></section>
+</main>
+
 <main id="stats" hidden>
- <section><h2>Letzte 7 Tage<span>📊</span></h2><div id="week"></div><small id="avg"></small></section>
- <section><h2>Gewicht<span>⚖️</span></h2><div class="row"><input id="kg" type="number" step="0.1" placeholder="kg heute"><button id="saveKg">Speichern</button></div><div id="weights"></div></section>
+ <section><h2>Kalorien<span>📊</span></h2>
+  <div class="seg"><button data-range="7">7 Tage</button><button data-range="kw">Woche</button><button data-range="30">30 Tage</button></div>
+  <div class="row" id="kwnav"><button data-wk="-1" aria-label="Woche zurück">‹</button><strong id="kw"></strong><button data-wk="1" aria-label="Woche vor">›</button></div>
+  <div id="week"></div><small id="avg"></small></section>
+ <section><h2>Gewicht<span>⚖️</span></h2><div class="row"><input id="kgDate" type="date" aria-label="Datum" style="flex:1"><input id="kg" type="number" inputmode="decimal" step="0.1" placeholder="kg" style="width:78px"><button id="saveKg" class="p" aria-label="Gewicht speichern">✓</button></div><div id="chart"></div><details><summary>Einträge</summary><div id="weights"></div></details></section>
 </main>
 
 <main id="setup" hidden>
@@ -80,7 +98,7 @@ summary::-webkit-details-marker{display:none}summary::after{content:"＋";color:
   <label>Alter<input id="age" type="number" class="full"></label>
   <label>Größe (cm)<input id="height" type="number" class="full"></label>
   <label>Gewicht (kg)<input id="weight" type="number" step="0.1" class="full"></label>
-  <label class="wide">Alltag und Sport<select id="act" class="full"><option value="1.3">wenig Bewegung</option><option value="1.45">1–2× Sport pro Woche</option><option value="1.6">3–5× Sport pro Woche</option><option value="1.75">fast täglich Sport</option></select></label>
+  <label class="wide">Alltag (ohne Sport)<select id="act" class="full"><option value="1.3">überwiegend sitzend</option><option value="1.45">viel stehend und gehend</option><option value="1.6">körperlich anstrengend</option></select></label>
   <label class="wide">Ich möchte<select id="aim" class="full"><option value="-400">abnehmen</option><option value="0">Gewicht halten</option><option value="300">zunehmen / Muskeln aufbauen</option></select></label>
   <label class="wide">Eigenes Kalorienziel (optional)<input id="own" type="number" class="full"></label>
   </div>
@@ -95,7 +113,7 @@ summary::-webkit-details-marker{display:none}summary::after{content:"＋";color:
   <div class="row"><button id="exp">Exportieren</button><label>Importieren <input id="imp" type="file" accept=".json"></label></div></details></section>
 </main>
 
-<nav><button data-v="day" class="on" aria-label="Tagebuch"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h12v17H7a2 2 0 0 0-2 2zM5 21h14M9 7h6M9 11h4"/></svg></button><button data-v="stats" aria-label="Verlauf"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg></button><button data-v="setup" aria-label="Ziele"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></button></nav>
+<nav><button data-v="day" class="on" aria-label="Tagebuch"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h12v17H7a2 2 0 0 0-2 2zM5 21h14M9 7h6M9 11h4"/></svg></button><button data-v="sport" aria-label="Sport"><svg class="ic" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg></button><button data-v="stats" aria-label="Verlauf"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg></button><button data-v="setup" aria-label="Ziele"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></button></nav>
 
 <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.3/dist/iife/ponyfill.js"></script>
 <script>
@@ -206,12 +224,12 @@ Zucker|400|0|100|0|5
 Radler|40|0|5|0|500
 Spezi,Limo|40|0|10|0|330`.split('\n').map(l=>{const[n,k,p,c,f,s]=l.split('|');return{a:n.split(','),k:+k,p:+p,c:+c,f:+f,s:+s}});
 const MEALS=['Frühstück','Mittagessen','Abendessen','Snacks'],KEY='kalorien1';
-let db={days:{},own:[],weights:{},profile:null,goal:2200};
+let db={days:{},sport:{},own:[],weights:{},profile:null,goal:2200};
 try{db={...db,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 const $=id=>document.getElementById(id),R=Math.round,esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Speichern nicht möglich')}};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-let day=new Date(),pending=[];
+let day=new Date(),pending=[],month=new Date(),range='7',week=0;
 const list=(d=day)=>db.days[iso(d)]||[];
 const total=(l,k='k')=>l.reduce((s,e)=>s+e[k]*e.g/100,0);
 const shift=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
@@ -321,22 +339,60 @@ function recents(){
 const ICONS={Ei:'🥚',Banane:'🍌',Apfel:'🍎',Birne:'🍐',Orange:'🍊',Erdbeeren:'🍓',Blaubeeren:'🫐',Weintrauben:'🍇',Tomate:'🍅',Gurke:'🥒',Paprika:'🫑',Karotte:'🥕',Brokkoli:'🥦',Salat:'🥗',Kartoffel:'🥔',Pommes:'🍟',Reis:'🍚',Nudeln:'🍝',Brot:'🍞',Toast:'🍞',Brötchen:'🥯',Croissant:'🥐',Brezel:'🥨',Butter:'🧈',Milch:'🥛',Joghurt:'🥛',Käse:'🧀',Hähnchen:'🍗',Rindersteak:'🥩',Lachs:'🐟',Thunfisch:'🐟',Mandeln:'🥜',Schokolade:'🍫',Kekse:'🍪',Eis:'🍨',Kuchen:'🍰',Pizza:'🍕',Döner:'🥙',Burger:'🍔',Cola:'🥤',Bier:'🍺',Wein:'🍷',Kaffee:'☕',Wasser:'💧',Avocado:'🥑',Mango:'🥭',Kiwi:'🥝',Wassermelone:'🍉',Pfirsich:'🍑',Ananas:'🍍'};
 const icon=n=>ICONS[n]||'🍽️',MI=['☕','🍲','🌙','🍎'];
 function mealbar(){$('mealbar').innerHTML=MEALS.map((m,i)=>`<button data-meal="${i}" class="${$('meal').selectedIndex===i?'on':''}" aria-label="${m}" title="${m}">${MI[i]}</button>`).join('')+`<small style="grid-column:1/-1;text-align:center">${MEALS[$('meal').selectedIndex]}</small>`}
+const SPORTS=[['Krafttraining',5,'🏋️'],['HIIT / Tabata',8,'⏱️'],['Calisthenics',5.5,'🤸'],['Joggen',9,'🏃'],['Gehen',3.5,'🚶'],['Wandern',6,'🥾'],['Radfahren',7,'🚴'],['Schwimmen',7,'🏊'],['Skifahren',6,'⛷️'],['Fußball',8,'⚽'],['Yoga',2.8,'🧘'],['Sonstiges',5,'✨']];
+const sports=(d=day)=>db.sport[iso(d)]||[],burned=d=>sports(d).reduce((a,x)=>a+x.kcal,0),budget=d=>db.goal+burned(d);
+function sportView(){
+ const l=sports();
+ $('sdate').textContent=iso(day)===iso(new Date())?'Heute':de(day,{weekday:'short',day:'numeric',month:'long'});
+ $('slist').innerHTML=`<h2>Verbrannt<span>${burned(day)} kcal</span></h2>`+(l.map((x,i)=>`<div class="item"><i>${x.icon}</i><span>${x.name}<br><small>${x.min?x.min+' min, ':''}${x.kcal} kcal</small></span><button data-sdel="${i}" aria-label="Löschen">✕</button></div>`).join('')||'<p><small>Noch kein Sport an diesem Tag.</small></p>');
+}
+const de=(d,o)=>d.toLocaleDateString('de-DE',o),short=d=>de(d,{day:'2-digit',month:'2-digit'});
+function calendar(){
+ const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1,12),pad=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+ $('cal').innerHTML=`<div class="row" style="margin:0"><button data-mon="-1" aria-label="Monat zurück">‹</button><strong>${de(first,{month:'long',year:'numeric'})}</strong><button data-mon="1" aria-label="Monat vor">›</button></div><div class="grid">`+
+ ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>`<small>${t}</small>`).join('')+'<span></span>'.repeat(pad)+
+ [...Array(n)].map((_,i)=>{const d=new Date(y,m,i+1,12),k=iso(d),l=list(d);return`<button data-day="${k}" class="${l.length?'has':''} ${k===iso(new Date())?'now':''} ${k===iso(day)?'on':''}">${i+1}<i style="background:${!l.length?'transparent':total(l)>budget(d)?'var(--bad)':k===iso(day)?'var(--card)':'var(--acc)'}"></i></button>`}).join('')+
+ '</div><button class="full" data-day="'+iso(new Date())+'" style="margin-top:8px">Zu heute</button>';
+}
+function stats(){
+ let days;const t=new Date();t.setHours(12,0,0,0);
+ if(range==='kw'){
+  const mon=shift(t,-((t.getDay()+6)%7)+week*7);days=[...Array(7)].map((_,i)=>shift(mon,i));
+  const th=shift(mon,3),nr=1+Math.floor(Math.round((th-new Date(th.getFullYear(),0,1,12))/864e5)/7);
+  $('kw').textContent=`KW ${nr} · ${short(mon)}–${short(days[6])}`;
+ }else days=[...Array(+range)].map((_,i)=>shift(t,i-range+1));
+ $('kwnav').hidden=range!=='kw';
+ document.querySelectorAll('[data-range]').forEach(x=>x.classList.toggle('on',x.dataset.range===range));
+ const v=days.map(d=>total(list(d))),max=Math.max(...days.map(budget),...v),used=v.filter(x=>x),many=days.length>7;
+ $('week').style.setProperty('--g',many?'2px':'8px');
+ $('week').innerHTML=days.map((d,i)=>`<div data-day="${iso(d)}" title="${short(d)}: ${R(v[i])} kcal">${many?'':R(v[i])||''}<i style="height:${v[i]/max*85}px${v[i]>budget(d)?';background:var(--bad)':''}"></i>${many?(i%7===1?d.getDate()+'.':'&nbsp;'):de(d,{weekday:'short'})}</div>`).join('');
+ $('avg').textContent=used.length?`Schnitt: ${R(used.reduce((a,b)=>a+b)/used.length)} kcal an ${used.length} Tagen, Ziel: ${db.goal} kcal`:'Keine Einträge in diesem Zeitraum.';
+}
+function chart(){
+ const e=Object.entries(db.weights).sort();
+ if(!e.length){$('chart').innerHTML='<p><small>Trage dein Gewicht ein, dann erscheint hier der Verlauf.</small></p>';return}
+ const t=e.map(([d])=>Date.parse(d)),k=e.map(x=>x[1]),lo=Math.floor(Math.min(...k)-1),hi=Math.ceil(Math.max(...k)+1),span=t.at(-1)-t[0];
+ const X=i=>span?36+(t[i]-t[0])/span*284:178,Y=v=>10+(hi-v)/(hi-lo)*140,lab=d=>d.slice(8)+'.'+d.slice(5,7)+'.';
+ $('chart').innerHTML=`<svg viewBox="0 0 330 175" role="img" aria-label="Gewichtsverlauf">`+
+ [hi,(hi+lo)/2,lo].map(v=>`<line x1="36" x2="320" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v)+4}">${v}</text>`).join('')+
+ `<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${k.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`+
+ k.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="var(--acc)"><title>${lab(e[i][0])}: ${v} kg</title></circle>`).join('')+
+ (span?`<text x="36" y="170">${lab(e[0][0])}</text><text x="320" y="170" text-anchor="end">${lab(e.at(-1)[0])}</text>`:`<text x="178" y="170" text-anchor="middle">${lab(e[0][0])}</text>`)+'</svg>';
+}
 function render(){
  mealbar();
- const l=list(),eat=total(l),left=R(db.goal-eat),w=db.profile?.weight||75;
- $('date').textContent=iso(day)===iso(new Date())?'Heute':day.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'long'});
+ const l=list(),eat=total(l),sp=burned(day),goal=db.goal+sp,left=R(goal-eat),w=db.profile?.weight||75;
+ $('date').textContent='📅 '+(iso(day)===iso(new Date())?'Heute':de(day,{weekday:'short',day:'numeric',month:'long'}))+($('cal').hidden?' ▾':' ▴');
  const pG=R(w*1.8),fG=R(db.goal*.3/9),cG=Math.max(0,R((db.goal-pG*4-fG*9)/4));
  const bar=(v,g,over)=>`<div class="bar"><i class="${over&&v>g?'over':''}" style="width:${Math.min(100,v/g*100||0)}%"></i></div>`;
- $('sum').innerHTML=`<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--soft)" stroke-width="7"/><circle cx="60" cy="60" r="54" fill="none" stroke="var(${left<0?'--bad':'--acc'})" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,eat/db.goal*100)} 100" opacity="${eat?1:0}"/></svg><div><span id="left" class="${left<0?'over':''}">${Math.abs(left)}</span><small>kcal ${left<0?'darüber':'übrig'}</small><small>${R(eat)} / ${db.goal}</small></div></div><div class="mac">`+
+ $('sum').innerHTML=`<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--soft)" stroke-width="7"/><circle cx="60" cy="60" r="54" fill="none" stroke="var(${left<0?'--bad':'--acc'})" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,eat/goal*100)} 100" opacity="${eat?1:0}"/></svg><div><span id="left" class="${left<0?'over':''}">${Math.abs(left)}</span><small>kcal ${left<0?'darüber':'übrig'}</small><small>${R(eat)} / ${goal}</small>${sp?`<small>inkl. ${sp} Sport</small>`:''}</div></div><div class="mac">`+
  [['🥩 Eiweiß','p',pG,'#b0547a'],['🌾 Kohlenh.','c',cG,'#c48a24'],['🥑 Fett','f',fG,'#5580ad']].map(([n,k,g,col])=>`<div style="--c:${col}">${n}${bar(total(l,k),g)}<small>${R(total(l,k))} / ${g} g</small></div>`).join('')+'</div>'+(db.profile?'':'<p>Trage unter „Ziele“ deine Daten ein, dann passt das Ziel zu dir.</p>');
  $('meals').innerHTML=MEALS.map(m=>{
   const es=l.map((e,i)=>[e,i]).filter(([e])=>e.meal===m),prevE=list(shift(day,-1)).filter(e=>e.meal===m);
   return`<div class="box"><h2>${MI[MEALS.indexOf(m)]} ${m}<span>${R(total(es.map(x=>x[0])))} kcal</span></h2>`+es.map(([e,i])=>`<div class="item"><i>${icon(e.name)}</i><span>${esc(e.name)}<br><small>${e.g} g, ${R(e.k*e.g/100)} kcal</small></span><button data-del="${i}" aria-label="Löschen">✕</button></div>`).join('')+(!es.length&&prevE.length?`<div class="row"><button data-copy="${m}">Wie am Vortag</button></div>`:'')+'</div>';
  }).join('');
  $('recent').innerHTML=recents().map((e,i)=>`<button data-re="${i}">${icon(e.name)} ${esc(e.name)} ${e.g} g</button>`).join('');
- const days=[...Array(7)].map((_,i)=>shift(new Date(),i-6)),v=days.map(d=>total(list(d))),max=Math.max(db.goal,...v),used=v.filter(x=>x);
- $('week').innerHTML=days.map((d,i)=>`<div>${R(v[i])||''}<i style="height:${v[i]/max*80}px"></i>${d.toLocaleDateString('de-DE',{weekday:'short'})}</div>`).join('');
- $('avg').textContent=used.length?`Schnitt: ${R(used.reduce((a,b)=>a+b)/used.length)} kcal, Ziel: ${db.goal} kcal`:'Noch keine Einträge.';
+ calendar();stats();chart();sportView();
  $('weights').innerHTML=Object.entries(db.weights).sort().reverse().slice(0,10).map(([d,k])=>`<div class="item"><span>${d.split('-').reverse().join('.')}</span>${k} kg</div>`).join('');
 }
 document.addEventListener('click',ev=>{
@@ -344,17 +400,30 @@ document.addEventListener('click',ev=>{
  if(b.id==='scan')scan();
  if(b.id==='stop'||d.v)stopScan();
  if(b.id==='lookup')barcode($('code').value);
- if(d.v){['day','stats','setup'].forEach(v=>$(v).hidden=v!==d.v);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}
- if(b.id==='prev'||b.id==='next'){day=shift(day,b.id==='prev'?-1:1);render()}
+ if(d.v){['day','sport','stats','setup'].forEach(v=>$(v).hidden=v!==d.v);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}
+ if(b.id==='prev'||b.id==='next'){day=shift(day,b.id==='prev'?-1:1);month=new Date(day);render()}
+ if(b.id==='date'){$('cal').hidden=!$('cal').hidden;b.setAttribute('aria-expanded',!$('cal').hidden);month=new Date(day);render()}
+ if(d.mon){month=new Date(month.getFullYear(),month.getMonth()+ +d.mon,1,12);calendar()}
+ if(d.day){day=new Date(d.day+'T12:00');$('cal').hidden=true;render()}
+ if(d.range){range=d.range;week=0;stats()}
+ if(d.wk){week+=+d.wk;stats()}
  if(b.id==='parse'){pending=parse($('text').value);showPreview()}
  if(d.meal){$('meal').selectedIndex=+d.meal;mealbar()}
+ if(d.shift){day=shift(day,+d.shift);month=new Date(day);render()}
+ if(d.sdel){sports().splice(+d.sdel,1);save();render()}
+ if(b.id==='saveS'){
+  const [name,met,icon]=SPORTS[+$('stype').value],min=R(+$('smin').value),own=R(+$('skcal').value);
+  if(!(min>0||own>0))return alert('Bitte Dauer oder kcal eintragen.');
+  (db.sport[iso(day)]||=[]).push({name,icon,min:Math.max(0,min),kcal:own>0?own:R((met-1)*(db.profile?.weight||75)*min/60)});
+  $('smin').value=$('skcal').value='';save();render();
+ }
  if(d.drop){pending.splice(+d.drop,1);showPreview()}
  if(d.online)online(+d.online);
  if(b.id==='add'){add(pending.filter(e=>e.k!=null),$('meal').value);pending=pending.filter(e=>e.k==null);$('text').value=pending.map(e=>e.raw).join(', ');showPreview()}
  if(d.del){list().splice(+d.del,1);save();render()}
  if(d.copy)add(list(shift(day,-1)).filter(e=>e.meal===d.copy),d.copy);
  if(d.re)add([recents()[+d.re]],$('meal').value);
- if(b.id==='saveKg'){const k=+$('kg').value;if(k>0){db.weights[iso(new Date())]=k;if(db.profile)db.profile.weight=k;save();render()}}
+ if(b.id==='saveKg'){const k=+$('kg').value,on=$('kgDate').value;if(k>0&&on){db.weights[on]=k;if(db.profile&&on===Object.keys(db.weights).sort().at(-1))db.profile.weight=k;$('kg').value='';save();render()}}
  if(b.id==='saveP'){
   const p={};['sex','age','height','weight','act','aim','own'].forEach(i=>p[i]=$(i).value);
   if(!(p.age>0&&p.height>0&&p.weight>0))return alert('Bitte Alter, Größe und Gewicht eintragen.');
@@ -379,5 +448,8 @@ const h=new Date().getHours();
 $('meal').innerHTML=MEALS.map(m=>`<option>${m}</option>`).join('');
 $('meal').selectedIndex=h<11?0:h<15?1:h>=17&&h<22?2:3;
 if(db.profile)Object.entries(db.profile).forEach(([k,v])=>$(k).value=v);
+if(!$('act').value)$('act').value='1.3';
+$('stype').innerHTML=SPORTS.map(([n,,i],x)=>`<option value="${x}">${i} ${n}</option>`).join('');
+$('kgDate').value=iso(new Date());
 render();
 </script></body></html>
